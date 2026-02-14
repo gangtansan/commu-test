@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>커뮤러 성향 테스트</title>
+    <style>
+        .hidden { display: none; }
+        body { font-family: sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; text-align: center; }
+        .ans-btn { display: block; width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; background: #fff; cursor: pointer; }
+        .ans-btn:hover { background: #f9f9f9; }
+        #test-container { max-width: 500px; width: 90%; }
+        img { max-width: 100%; height: auto; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div id="test-container">
+    <div id="start-page" style="display: flex; flex-direction: column; align-items: center; justify-content: center;">
+        <img src="title.png" alt="타이틀" style="margin-bottom: 2rem;">
+        <div style="display: flex; align-items: center; justify-content: center; gap: 10px;">
+            <div style="background-image: url('my_box.png'); background-size: 100% 100%; width: 315px; height: 50px; display: flex; align-items: center; justify-content: center;">
+                <input type="text" id="user-name" placeholder="이름 입력" style="background: transparent; border: none; outline: none; text-align: center; width: 80%;">
+            </div>
+            <button onclick="start()" style="background: none; border: none; cursor: pointer; padding: 0;">
+                <img src="start_btn.png" alt="시작하기" style="width: 100px;">
+            </button>
+        </div>
+    </div>
+
+    <div id="q-page" class="hidden">
+        <div id="progress" style="margin-bottom: 10px; color: #888;"></div>
+        <div style="margin-bottom: 1rem;">
+            <img id="q-image" src="" alt="" style="max-width: 100%; display: none; margin: 0 auto;">
+        </div>
+        <div id="q-text" style="font-weight: bold; margin-bottom: 1.5rem; font-size: 1.1rem;"></div>
+        <div id="ans-btns"></div>
+    </div>
+
+    <div id="result-page" class="hidden">
+        <h2 id="res-name"></h2>
+        <img id="res-image" src="" alt="" style="margin: 1rem 0;">
+        <p id="res-desc"></p>
+        <button onclick="location.reload()" class="ans-btn">다시 하기</button>
+    </div>
+    <div id="result-page" class="hidden" style="flex-direction: column; align-items: center;">
+    <h2 id="res-name" style="margin-top: 2rem; color: #333;"></h2>
+    
+    <div style="margin: 2rem 0; border: 2px solid #333; padding: 10px; background: #fff;">
+        <img id="res-image" src="" alt="결과 이미지" style="max-width: 100%; height: auto;">
+    </div>
+
+    <p id="res-desc" style="font-size: 1.1rem; line-height: 1.8; white-space: pre-wrap; margin-bottom: 2rem; padding: 0 20px;"></p>
+    
+    <button onclick="location.reload()" style="padding: 10px 30px; cursor: pointer; background: #333; color: #fff; border: none;">다시 하기</button>
+</div>
+</div>
+
+<script>
+let userName = ""; 
+let step = 0;
+let score = { "파괴": 0, "창조": 0, "공감": 0, "기록": 0, "탐구": 0, "유희": 0 };
+
+// 질문 데이터 (깔끔하게 정리)
+const questions = [
+    { q: "1. 공지사항과 세계관을 읽을 때 먼저 보는 곳은?", img: "q1.png", a: [{ t: "세계관 내 상식과 금지 사항", s: "탐구" }, { t: "사건 또는 반전을 일으킬 여지", s: "창조" }, { t: "커뮤니티의 특수 시스템", s: "유희" }, { t: "캐릭터가 성장하기 좋은 환경인지", s: "기록" }]},
+    { q: "2. 캐릭터 프로필을 준비할 때 공들이는 부분은?", img: "q2.png", a: [{ t: "개연성을 부여하는 설정 문구", s: "탐구" }, { t: "관계를 맺기 좋은 분위기", s: "공감" }, { t: "결핍이 느껴지는 위태로운 특징", s: "파괴" }, { t: "시각적으로 독특한 인상", s: "유희" }]},
+    { q: "3. 개장 첫날 피드를 보며 드는 생각은?", img: "", a: [{ t: "얼른 말을 걸어 친해지고 싶다", s: "공감" }, { t: "조용히 캐릭터들을 파악하고 싶다", s: "기록" }, { t: "사건을 터뜨릴 판을 짜고 싶다", s: "창조" }, { t: "누가 내 캐의 약점을 아프게 찌를지 기대한다", s: "파괴" }]},
+    { q: "4. 일상 로그나 대화 시 선호하는 스타일은?", img: "", a: [{ t: "캐릭터의 심리 변화가 담긴 긴 글", s: "기록" }, { t: "즉각적으로 이어지는 짧은 대화", s: "공감" }, { t: "로그뺨 또는 장문으로 예쁜 연출하기", s: "유희" }, { t: "논리적이고 깊이 있는 대화 내용", s: "탐구" }]},
+    { q: "5. 돌발 이벤트가 발생했을 때의 반응은?", img: "", a: [{ t: "준비한 떡밥을 던져 판을 흔든다", s: "창조" }, { t: "캐릭터가 겪을 시련에 집중한다", s: "파괴" }, { t: "다친 캐를 챙기며 정서적으로 돕는다", s: "공감" }, { t: "규칙 안에서 생존 방법을 찾는다", s: "유희" }]},
+    { q: "6. 관계를 맺을 때 매력을 느끼는 키워드는?", img: "", a: [{ t: "구원, 유대, 다정함", s: "공감" }, { t: "배신, 증오, 애증", s: "파괴" }, { t: "계약, 라이벌, 비밀 공유", s: "창조" }, { t: "사제 관계, 이념 대립", s: "탐구" }]},
+    { q: "7. 다른 유저의 로그를 보며 전율하는 순간은?", img: "", a: [{ t: "캐릭터의 성장과 변화를 볼 때", s: "기록" }, { t: "예상치 못한 반전이 일어날 때", s: "창조" }, { t: "깊이 있는 설정을 발견할 때", s: "탐구" }, { t: "캐릭터가 무너지는 절정의 순간", s: "파괴" }]},
+    { q: "8. 전투나 추리 시스템을 활용하는 방법은?", img: "", a: [{ t: "전략적으로 승리하려는 플레이", s: "유희" }, { t: "결과보다 과정의 의미를 곱씹는 플레이", s: "기록" }, { t: "드라마틱한 변수를 만드는 플레이", s: "창조" }, { t: "숨겨진 진실이나 트릭을 파헤치는 플레이", s: "탐구" }]},
+    { q: "9. 엔딩의 순간, 이를 받아들이는 모습은?", img: "", a: [{ t: "캐릭터의 궤적을 되짚으며 여운에 잠긴다", s: "기록" }, { t: "아름다운 마침표였다며 만족한다", s: "파괴" }, { t: "함께한 이들과의 작별과 유대에 집중한다", s: "공감" }, { t: "모든 비밀이 풀린 것에 카타르시스를 느낀다", s: "탐구" }]}
+];
+
+const subQuestions = {
+    "파괴": { q: "당신이 서사 속 시련을 대하는 태도는?", a: [{ t: "고통 속의 아름다움을 찾는다", type: "비극의 탐미주의자" }, { t: "완벽한 패배와 몰락을 원한다", type: "필연적 패배자" }, { t: "관계의 균열과 갈등을 즐긴다", type: "유대의 파괴자" }]},
+    "창조": { q: "당신이 사건을 일으키는 방식은?", a: [{ t: "거침없이 전개를 가속한다", type: "전개의 가속기" }, { t: "치밀하게 복선을 깔고 회수한다", type: "복선 수집가" }, { t: "보이지 않는 곳에서 판을 짠다", type: "그림자 설계자" }]},
+    "공감": { q: "당신이 유대에서 가장 중시하는 것은?", a: [{ t: "캐릭터 간의 깊은 정서적 동화", type: "에테르 공명자" }, { t: "오래도록 가꿔가는 관계의 안정감", type: "관계의 정원사" }, { t: "상대 유저와 캐릭터를 향한 배려", type: "다정의 파수꾼" }]},
+    "기록": { q: "당신이 서사를 기록하는 목적은?", a: [{ t: "캐릭터의 내면 성장을 확인하기 위해", type: "성장의 기록자" }, { t: "사건의 흐름을 냉정하게 남기기 위해", type: "관조하는 사관" }, { t: "타인의 멋진 서사를 기억하기 위해", type: "별빛 관측자" }]},
+    "탐구": { q: "당신이 가장 집착하는 디테일은?", a: [{ t: "세계관 속에 숨겨진 설정의 단서", type: "설정의 고고학자" }, { t: "캐릭터가 짊어진 신념과 철학", type: "철학적 구도자" }, { t: "묘사의 개연성과 논리적인 전개", type: "디테일의 장인" }]},
+    "유희": { q: "당신이 플레이에서 가장 즐거운 순간은?", a: [{ t: "계획되지 않은 즉흥적인 흐름", type: "바람의 유랑자" }, { t: "고유 시스템과 규칙을 활용한 전략", type: "시스템 조커" }, { t: "눈이 즐거운 화려한 로그 연출", type: "장면의 연출가" }]}
+};
+
+const results = {
+    "비극의 탐미주의자": { desc: "고통 속에서 피어나는 서사의 아름다움을 즐깁니다.", img: "tragedy.png" },
+    "필연적 패배자": { desc: "장렬한 최후와 몰락의 서사를 사랑합니다.", img: "defeat.png" },
+    "유대의 파괴자": { desc: "관계가 어긋나며 생기는 긴장감을 즐깁니다.", img: "broken_bond.png" },
+    "전개의 가속기": { desc: "사건의 방아쇠를 당겨 극을 이끄는 행동파입니다.", img: "trigger.png" },
+    "복선 수집가": { desc: "치밀한 설계로 반전을 완성하는 설계자입니다.", img: "puzzle.png" },
+    "그림자 설계자": { desc: "보이지 않는 곳에서 판을 짜는 흑막 스타일입니다.", img: "mask.png" },
+    "에테르 공명자": { desc: "상대의 감정에 깊이 동화되어 연기합니다.", img: "echo.png" },
+    "관계의 정원사": { desc: "서로의 관계를 소중히 가꾸는 스타일입니다.", img: "garden.png" },
+    "다정의 파수꾼": { desc: "모두가 어우러지는 온기 있는 커뮤를 지향합니다.", img: "lamp.png" },
+    "성장의 기록자": { desc: "캐릭터의 변화와 성장 궤적에 집중합니다.", img: "growth.png" },
+    "관조하는 사관": { desc: "사건의 흐름을 객관적으로 기록하고 관찰합니다.", img: "historian.png" },
+    "별빛 관측자": { desc: "타인의 서사를 응원하고 지켜보는 것을 좋아합니다.", img: "star.png" },
+    "설정의 고고학자": { desc: "숨겨진 설정과 진실을 파헤치는 탐구자입니다.", img: "map.png" },
+    "철학적 구도자": { desc: "캐릭터의 신념과 가치를 끊임없이 탐구합니다.", img: "balance.png" },
+    "디테일의 장인": { desc: "작은 묘사 하나에도 개연성을 부여합니다.", img: "detail.png" },
+    "바람의 유랑자": { desc: "즉흥적이고 자유로운 흐름을 즐깁니다.", img: "wind.png" },
+    "시스템 조커": { desc: "시스템 안에서 변수를 만드는 전략가입니다.", img: "joker.png" },
+    "장면의 연출가": { desc: "화려한 연출로 눈을 즐겁게 하는 스타일입니다.", img: "clapper.png" }
+};
+
+function start() {
+    userName = document.getElementById('user-name').value.trim() || "익명 커뮤러"; 
+    document.getElementById('start-page').classList.add('hidden');
+    document.getElementById('q-page').classList.remove('hidden');
+    next();
+}
+
+function next() {
+    if (step < questions.length) {
+        const cur = questions[step];
+        document.getElementById('q-text').innerText = cur.q;
+        document.getElementById('progress').innerText = `${step + 1} / ${questions.length}`;
+        
+        const qImg = document.getElementById('q-image');
+        if (cur.img) {
+            qImg.src = cur.img;
+            qImg.style.display = "block";
+        } else {
+            qImg.style.display = "none";
+        }
+
+        const box = document.getElementById('ans-btns');
+        box.innerHTML = '';
+        cur.a.forEach(ans => {
+            const b = document.createElement('button');
+            b.className = 'ans-btn';
+            b.innerText = ans.t;
+            b.onclick = () => { score[ans.s]++; step++; next(); };
+            box.appendChild(b);
+        });
+    } else {
+        showSubQuestion();
+    }
+}
+
+function showSubQuestion() {
+    const topLineage = Object.keys(score).reduce((a, b) => score[a] > score[b] ? a : b);
+    const sub = subQuestions[topLineage];
+    document.getElementById('q-image').style.display = "none";
+    document.getElementById('q-text').innerText = sub.q;
+    const box = document.getElementById('ans-btns');
+    box.innerHTML = '';
+    sub.a.forEach(ans => {
+        const b = document.createElement('button');
+        b.className = 'ans-btn';
+        b.innerText = ans.t;
+        b.onclick = () => displayFinal(ans.type);
+        box.appendChild(b);
+    });
+}
+
+function displayFinal(finalType) {
+    document.getElementById('q-page').classList.add('hidden');
+    document.getElementById('result-page').classList.remove('hidden');
+    const res = results[finalType];
+    document.getElementById('res-name').innerText = `${userName} 님의 유형은 [${finalType}]`;
+    document.getElementById('res-desc').innerText = res.desc;
+    document.getElementById('res-image').src = res.img;
+}
+</script>
+</body>
+</html>
